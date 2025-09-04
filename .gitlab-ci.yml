@@ -1,0 +1,30 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  DOCKER_DRIVER: overlay2
+
+build-images:
+  stage: build
+  tags: [self-hosted]
+  image: docker:24
+  services: [docker:24-dind]
+  before_script:
+    - docker version
+  script:
+    - docker build -t knovator/backend:latest ./backend
+    - docker build -t knovator/frontend:latest ./frontend
+  artifacts:
+    paths: []
+    expire_in: 1h
+
+deploy-to-vm:
+  stage: deploy
+  tags: [self-hosted]
+  image: alpine:3.20
+  before_script:
+    - apk add --no-cache docker-cli docker-cli-compose bash openssh-client
+  script:
+    - bash scripts/deploy.sh
+  when: on_success
